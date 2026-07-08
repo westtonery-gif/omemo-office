@@ -1,0 +1,94 @@
+import { NextResponse } from "next/server";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import type { MissionRun } from "@/lib/types";
+
+/**
+ * Start Mission — РЕАЛЬНЫЙ прогон ядра.
+ * Запускает `serve_mission.py` (GlobalDirector-уровень → ozonolog_factory на
+ * mock-данных) как подпроцесс и отдаёт его MissionRun как есть. Если ядро
+ * недоступно (нет python / ошибка) — фолбэк на прежний mock, чтобы офис не падал.
+ */
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const PY = process.env.OMEMO_PYTHON || "python";
+const SCRIPT = path.resolve(process.cwd(), "..", "omemo-main-core", "serve_mission.py");
+
+// Цель передаём в python через STDIN (UTF-8) — argv на Windows теряет кириллицу.
+function runCore(goalJson: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(PY, [SCRIPT], {
+      windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
+    });
+    let out = "";
+    let err = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error("core timeout"));
+    }, 15000);
+    child.stdout.on("data", (d) => (out += d.toString("utf8")));
+    child.stderr.on("data", (d) => (err += d.toString("utf8")));
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      code === 0 ? resolve(out) : reject(new Error(err || `python exit ${code}`));
+    });
+    child.stdin.write(Buffer.from(goalJson, "utf8"));
+    child.stdin.end();
+  });
+}
+
+export async function POST(req: Request) {
+  let goal: { brief: string; product: string } | undefined;
+  try {
+    const body = await req.json();
+    if (body && typeof body.goal === "string" && body.goal.trim()) {
+      const g = body.goal.trim();
+      goal = { brief: g, product: g };
+    }
+  } catch {
+    // тела нет — используем дефолтную цель в ядре
+  }
+
+  try {
+    const out = await runCore(JSON.stringify(goal ?? {}));
+    const run = JSON.parse(out) as MissionRun;
+    return NextResponse.json(run);
+  } catch {
+    return NextResponse.json(mockRun());
+  }
+}
+
+/** Фолбэк, если ядро недоступно (офис не должен падать). */
+function mockRun(): MissionRun {
+  const rid = (p: string) => `${p}-${Math.random().toString(16).slice(2, 14)}`;
+  const ts = () => Number((Date.now() / 1000).toFixed(3));
+  const product = "эко-кружка для кофе";
+  return {
+    run_id: rid("mission"),
+    workflow_name: "ozon_product_launch",
+    status: "completed",
+    current_node: "__end__",
+    error: null,
+    state: {
+      product,
+      ozon_result: {
+        status: "completed",
+        artifacts: [{ kind: "ozon_analysis", content: `ozonolog_factory: ozon_analysis for '${product}' (fallback)` }],
+        metadata: { run_id: rid("ozonolog-run"), factory: "ozonolog_factory", source: "fallback-mock" },
+        reason: null,
+      },
+    },
+    history: [
+      { type: "run_started", ts: ts(), entry: "ozon_analysis" },
+      { type: "step_started", ts: ts(), node: "ozon_analysis", agent: "ozonolog_factory" },
+      { type: "step_finished", ts: ts(), node: "ozon_analysis", agent: "ozonolog_factory", signal: "completed" },
+      { type: "run_completed", ts: ts() },
+    ],
+  };
+}
