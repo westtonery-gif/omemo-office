@@ -28,6 +28,10 @@ function resolvePython(): string {
 }
 const PY = resolvePython();
 
+// Таймаут прогона ядра. Реальный LLM-вызов (script_writer=llm) дольше mock/fake,
+// поэтому дефолт 60с; настраивается через OMEMO_MISSION_TIMEOUT_MS.
+const CORE_TIMEOUT_MS = Number(process.env.OMEMO_MISSION_TIMEOUT_MS) || 60000;
+
 // Цель передаём в python через STDIN (UTF-8) — argv на Windows теряет кириллицу.
 function runCore(goalJson: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -39,8 +43,8 @@ function runCore(goalJson: string): Promise<string> {
     let err = "";
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error("core timeout"));
-    }, 15000);
+      reject(new Error(`core timeout (${CORE_TIMEOUT_MS}ms)`));
+    }, CORE_TIMEOUT_MS);
     child.stdout.on("data", (d) => (out += d.toString("utf8")));
     child.stderr.on("data", (d) => (err += d.toString("utf8")));
     child.on("error", (e) => {
