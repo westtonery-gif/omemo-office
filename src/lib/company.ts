@@ -73,12 +73,22 @@ export const FACTORY_TO_DEPARTMENT: Record<string, string> = {
   content_factory: "video", // Video Content Factory переехала в Video Office
   ozonolog_factory: "smm",
   ads_factory: "creator",
+  // узлы производственной QA-петли (research → script → qa → produce) — все в Video Office
+  research: "video",
+  script: "video",
+  qa: "video",
+  produce: "video",
 };
 
 /** Кто «лицо» фабрики в комнате (realAgentRef представителя-агента). */
 export const FACTORY_LEAD_REF: Record<string, string> = {
   ozonolog_factory: "ozonolog_factory",
   content_factory: "content_researcher@v1",
+  // «лицо» каждого узла петли — соответствующий агент Video Office
+  research: "content_researcher@v1", // Rin
+  script: "script_writer@v1", // Leo
+  qa: "quality_checker@v1", // Zed
+  produce: "video_producer@v1", // Mia
 };
 
 /** комната → ключ результата в MissionRun.state. */

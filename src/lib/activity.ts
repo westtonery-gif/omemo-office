@@ -45,6 +45,7 @@ export function collectResults(run: MissionRun): ExecutorResult[] {
 
 export function buildActivity(run: MissionRun): ActivityEvent[] {
   const out: ActivityEvent[] = [];
+  const startedDepts = new Set<string>();
   let id = 0;
 
   for (const ev of run.history) {
@@ -59,13 +60,16 @@ export function buildActivity(run: MissionRun): ActivityEvent[] {
       const deptId = FACTORY_TO_DEPARTMENT[ev.agent];
       const dept = deptId ? getDepartment(deptId) : undefined;
       if (dept) {
-        out.push({
-          id: id++,
-          kind: "department_started",
-          title: `${dept.name} started`,
-          detail: dept.mission,
-          deptId,
-        });
+        if (!startedDepts.has(deptId)) {
+          startedDepts.add(deptId);
+          out.push({
+            id: id++,
+            kind: "department_started",
+            title: `${dept.name} started`,
+            detail: dept.mission,
+            deptId,
+          });
+        }
         // работающий = «лицо» фабрики в комнате (по realAgentRef), иначе первый
         const ref = FACTORY_LEAD_REF[ev.agent] ?? ev.agent;
         const lead = dept.employees.find((e) => e.realAgentRef === ref) ?? dept.employees[0];
