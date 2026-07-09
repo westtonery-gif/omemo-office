@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import type { MissionRun } from "@/lib/types";
 
@@ -12,8 +13,20 @@ import type { MissionRun } from "@/lib/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PY = process.env.OMEMO_PYTHON || "python";
-const SCRIPT = path.resolve(process.cwd(), "..", "omemo-main-core", "serve_mission.py");
+const CORE = path.resolve(process.cwd(), "..", "omemo-main-core");
+const SCRIPT = path.resolve(CORE, "serve_mission.py");
+
+/** Python для ядра: OMEMO_PYTHON → core .venv → python из PATH (fallback). */
+function resolvePython(): string {
+  if (process.env.OMEMO_PYTHON) return process.env.OMEMO_PYTHON;
+  const candidates = [
+    path.resolve(CORE, ".venv", "Scripts", "python.exe"), // Windows
+    path.resolve(CORE, ".venv", "bin", "python"), // Unix
+  ];
+  for (const p of candidates) if (existsSync(p)) return p;
+  return "python"; // последний fallback — python из PATH (может не иметь зависимостей ядра)
+}
+const PY = resolvePython();
 
 // Цель передаём в python через STDIN (UTF-8) — argv на Windows теряет кириллицу.
 function runCore(goalJson: string): Promise<string> {
@@ -59,7 +72,12 @@ export async function POST(req: Request) {
     const out = await runCore(JSON.stringify(goal ?? {}));
     const run = JSON.parse(out) as MissionRun;
     return NextResponse.json(run);
-  } catch {
+  } catch (e) {
+    console.error(
+      `[mission] прогон ядра не удался. python="${PY}" script="${SCRIPT}". ` +
+        "Проверь OMEMO_PYTHON или наличие omemo-main-core/.venv. Фолбэк на mock. Причина:",
+      e,
+    );
     return NextResponse.json(mockRun());
   }
 }
