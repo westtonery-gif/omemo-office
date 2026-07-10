@@ -16,6 +16,7 @@ export interface MissionConstraints {
 
 /** Структурированный заказ от человека (то, что уходит в /api/mission). */
 export interface MissionInput {
+  project_id?: string; // проект-«папка» компании; отсутствует → "default"
   factory: FactoryKind;
   goal: string;
   constraints?: MissionConstraints;
@@ -71,18 +72,22 @@ export function buildBrief(input: MissionInput): string {
  * сериализации. Возвращает undefined, если цели нет (пустая задача → core берёт дефолт,
  * прежнее поведение не ломается).
  */
-export function toCoreGoal(body: unknown): { brief: string; product: string } | undefined {
+export function toCoreGoal(
+  body: unknown,
+): { brief: string; product: string; project_id: string } | undefined {
   if (!body || typeof body !== "object") return undefined;
   const b = body as Record<string, unknown>;
   const goal = typeof b.goal === "string" ? b.goal.trim() : "";
   if (!goal) return undefined; // пустая задача не отправляется
+  // проект-«папка»: доходит до core (в summary памяти); отсутствует → "default"
+  const project_id = typeof b.project_id === "string" && b.project_id.trim() ? b.project_id.trim() : "default";
   if (typeof b.factory === "string") {
     const constraints =
       b.constraints && typeof b.constraints === "object" ? (b.constraints as MissionConstraints) : undefined;
     const input: MissionInput = { factory: b.factory as FactoryKind, goal, constraints };
-    return { brief: buildBrief(input), product: goal };
+    return { brief: buildBrief(input), product: goal, project_id };
   }
-  return { brief: goal, product: goal }; // legacy: просто строка-цель
+  return { brief: goal, product: goal, project_id }; // legacy: просто строка-цель
 }
 
 /** Короткие «чипы» заказа для OMEMO Board (platform / style / duration). */

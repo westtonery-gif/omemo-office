@@ -21,6 +21,7 @@ test("старый запуск работает (строка-цель → brie
   assert.deepEqual(toCoreGoal({ goal: "Запусти товар на Ozon" }), {
     brief: "Запусти товар на Ozon",
     product: "Запусти товар на Ozon",
+    project_id: "default",
   });
 });
 
@@ -46,6 +47,14 @@ test("новый payload работает: video constraints доходят до
 
 test("не-video фабрика: цель как есть (пока просто передаётся)", () => {
   assert.equal(buildBrief({ factory: "content", goal: "контент-план" }), "контент-план");
+});
+
+test("payload содержит project_id (до core), отсутствие → default", () => {
+  const withProject = toCoreGoal({ project_id: "inuvolit-ozon", factory: "video", goal: "ролик" });
+  assert.ok(withProject);
+  assert.equal(withProject.project_id, "inuvolit-ozon");
+  // legacy без project_id → default
+  assert.equal(toCoreGoal({ goal: "просто цель" })?.project_id, "default");
 });
 
 test("чипы заказа для доски", () => {

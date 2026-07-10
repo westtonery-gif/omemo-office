@@ -22,6 +22,7 @@ export interface MissionTimelineStep {
 export interface MissionMemory {
   mission_id: string;
   created_at: string;
+  project_id?: string;
   goal: string;
   factory: string;
   status: string;
@@ -38,6 +39,7 @@ export interface MissionListItem {
   factory: string;
   status: string;
   created_at: string;
+  project_id: string;
   employees: string[];
   has_video: boolean;
 }
@@ -59,6 +61,7 @@ export function toListItem(m: MissionMemory): MissionListItem {
     factory: m.factory,
     status: m.status,
     created_at: m.created_at,
+    project_id: m.project_id || "default",
     employees: m.employees ?? [],
     has_video: videoUri(m) !== null,
   };

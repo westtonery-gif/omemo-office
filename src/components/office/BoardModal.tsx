@@ -7,7 +7,7 @@ import { useOffice } from "./office-context";
 import { useOfficeUI } from "./office-ui-context";
 import { collectResults } from "@/lib/activity";
 import { orderChips } from "@/lib/mission";
-import { CheckCircle2, ClipboardList, History } from "lucide-react";
+import { CheckCircle2, ClipboardList, FolderClosed, History } from "lucide-react";
 
 type ResultMeta = {
   factory?: string;
@@ -68,12 +68,20 @@ export function BoardModal({ onClose }: { onClose: () => void }) {
         <MissionBoard />
       </div>
 
-      <button
-        onClick={() => open({ kind: "history" })}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition hover:bg-secondary/40"
-      >
-        <History className="h-4 w-4" /> История компании
-      </button>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          onClick={() => open({ kind: "projects" })}
+          className="flex items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition hover:bg-secondary/40"
+        >
+          <FolderClosed className="h-4 w-4" /> Проекты
+        </button>
+        <button
+          onClick={() => open({ kind: "history" })}
+          className="flex items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition hover:bg-secondary/40"
+        >
+          <History className="h-4 w-4" /> История компании
+        </button>
+      </div>
 
       {order && (
         <div className="mt-4">
