@@ -6,6 +6,7 @@ import { WorldProvider } from "@/components/office/world-context";
 import { GameHUD } from "@/components/office/GameHUD";
 import { OfficeModals } from "@/components/office/OfficeModals";
 import { MissionStatus } from "@/components/office/MissionStatus";
+import { LiveOfficeFeed } from "@/components/office/LiveOfficeFeed";
 
 /**
  * OMEMO HQ shell. Провайдеры (миссия, модалки, камера здания) живут здесь,
@@ -19,6 +20,7 @@ export default function OfficeLayout({ children }: { children: React.ReactNode }
           {children}
           <GameHUD />
           <MissionStatus />
+          <LiveOfficeFeed />
           <OfficeModals />
         </WorldProvider>
       </OfficeUIProvider>

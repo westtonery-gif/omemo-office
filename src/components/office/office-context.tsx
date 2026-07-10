@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { DEPARTMENTS } from "@/lib/company";
 import { buildActivity, type ActivityEvent } from "@/lib/activity";
+import { projectEvents, type HistoryEvent, type MissionEvent } from "@/lib/events";
 import type { MissionRun } from "@/lib/types";
 import type { MissionInput } from "@/lib/mission";
 import type { PixelStatus } from "./pixel-status";
@@ -33,6 +34,7 @@ interface OfficeCtx {
   team: Record<string, PixelStatus>;
   activeDept: string | null;
   events: ActivityEvent[];
+  liveEvents: MissionEvent[]; // «живые» события офиса (idle → working → done), раскрываются по таймеру
   run: MissionRun | null;
   order: MissionInput | null; // исходный заказ человека (для OMEMO Board «Заказ:»)
   startMission: (input?: string | MissionInput) => void;
@@ -54,9 +56,11 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   const [team, setTeam] = useState<Record<string, PixelStatus>>(baseTeam);
   const [activeDept, setActiveDept] = useState<string | null>(null);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
+  const [liveEvents, setLiveEvents] = useState<MissionEvent[]>([]);
   const [run, setRun] = useState<MissionRun | null>(null);
   const [order, setOrder] = useState<MissionInput | null>(null);
   const busy = useRef(false);
+  const gen = useRef(0); // поколение прогона — чтобы reveal старой миссии не мешал новой
 
   const setDept = (deptId: string, status: PixelStatus) =>
     setTeam((prev) => {
@@ -68,6 +72,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   const startMission = useCallback(async (input?: string | MissionInput) => {
     if (busy.current) return;
     busy.current = true;
+    const myGen = ++gen.current;
 
     // Нормализуем вход: строка/пусто — прежнее поведение; объект — структурированный заказ.
     let body: unknown;
@@ -87,6 +92,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
     setRun(null);
     setOrder(ord);
     setEvents([]);
+    setLiveEvents([]);
     setActiveDept(null);
     setTeam(mapAll("available"));
 
@@ -103,6 +109,18 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
     const mission: MissionRun = await res.json();
     setRun(mission);
     const evs = buildActivity(mission);
+
+    // Live-события: проекция MissionRun.history, раскрываем по одному (эффект «живого офиса»,
+    // без WebSocket/real-time). Работает параллельно анимации комнат; рвётся при новой миссии.
+    const videoUri = (mission.state?.video_ref as { uri?: string } | undefined)?.uri ?? null;
+    const missionEvents = projectEvents(mission.history as unknown as HistoryEvent[], { videoUri });
+    void (async () => {
+      for (const ev of missionEvents) {
+        if (gen.current !== myGen) return;
+        setLiveEvents((prev) => [...prev, ev]);
+        await sleep(1000);
+      }
+    })();
 
     // Отработавшие комнаты берём ИЗ прогона (в порядке появления), а не жёстко.
     const orderedDepts: string[] = [];
@@ -146,7 +164,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ running, ceoState, team, activeDept, events, run, order, startMission }}>
+    <Ctx.Provider value={{ running, ceoState, team, activeDept, events, liveEvents, run, order, startMission }}>
       {children}
     </Ctx.Provider>
   );
