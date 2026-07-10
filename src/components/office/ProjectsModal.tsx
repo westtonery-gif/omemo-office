@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "./Modal";
 import { MissionCard, MissionDetail } from "./MissionViews";
+import { BrandMemoryPanel } from "./BrandMemoryPanel";
 import type { MissionListItem } from "@/lib/memory";
 import { relativeTime } from "@/lib/memory";
 import { buildProjects, filterByProject, type Project } from "@/lib/projects";
@@ -18,6 +19,7 @@ export function ProjectsModal({ onClose }: { onClose: () => void }) {
   const [missions, setMissions] = useState<MissionListItem[]>([]);
   const [openProject, setOpenProject] = useState<string | null>(null);
   const [openMission, setOpenMission] = useState<string | null>(null);
+  const [tab, setTab] = useState<"missions" | "brand">("missions");
 
   useEffect(() => {
     Promise.all([
@@ -54,24 +56,44 @@ export function ProjectsModal({ onClose }: { onClose: () => void }) {
     );
   }
 
-  // Миссии выбранного проекта
+  // Открытый проект: вкладки «Миссии» / «Brand Memory»
   if (openProject) {
+    const tabBtn = (id: "missions" | "brand", text: string) => (
+      <button
+        onClick={() => setTab(id)}
+        className={
+          "rounded-md px-3 py-1 text-xs font-medium transition " +
+          (tab === id ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/40")
+        }
+      >
+        {text}
+      </button>
+    );
     return (
-      <Modal title={current?.name ?? openProject} subtitle="Миссии проекта" onClose={onClose} width={480}>
+      <Modal title={current?.name ?? openProject} subtitle="Проект" onClose={onClose} width={480}>
         <button
           onClick={() => setOpenProject(null)}
           className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft className="h-3.5 w-3.5" /> к проектам
         </button>
-        <div className="space-y-2">
-          {projectMissions.length === 0 && (
-            <div className="py-6 text-center text-sm text-muted-foreground">В проекте пока нет миссий.</div>
-          )}
-          {projectMissions.map((m) => (
-            <MissionCard key={m.mission_id} item={m} onOpen={setOpenMission} />
-          ))}
+        <div className="mb-3 flex gap-1 rounded-md border p-1">
+          {tabBtn("missions", "Миссии")}
+          {tabBtn("brand", "Brand Memory")}
         </div>
+
+        {tab === "brand" ? (
+          <BrandMemoryPanel projectId={openProject} />
+        ) : (
+          <div className="space-y-2">
+            {projectMissions.length === 0 && (
+              <div className="py-6 text-center text-sm text-muted-foreground">В проекте пока нет миссий.</div>
+            )}
+            {projectMissions.map((m) => (
+              <MissionCard key={m.mission_id} item={m} onOpen={setOpenMission} />
+            ))}
+          </div>
+        )}
       </Modal>
     );
   }
@@ -88,7 +110,10 @@ export function ProjectsModal({ onClose }: { onClose: () => void }) {
           {projects.map((p) => (
             <button
               key={p.id}
-              onClick={() => setOpenProject(p.id)}
+              onClick={() => {
+                setTab("missions");
+                setOpenProject(p.id);
+              }}
               className="w-full rounded-md border bg-card p-3 text-left text-sm transition hover:bg-secondary/40"
             >
               <div className="mb-1 flex items-center gap-2 font-medium">
