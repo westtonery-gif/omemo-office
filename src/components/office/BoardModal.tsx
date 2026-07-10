@@ -14,6 +14,46 @@ type ResultMeta = {
   tasks?: { step: string; agent: string; status: string }[];
 };
 
+type MediaRef = { type: string; uri: string; metadata?: Record<string, unknown> };
+
+/** Распознать media_ref в content артефакта (voice/visual/video кладут {type,uri} как JSON). */
+function parseMediaRef(content: string | undefined): MediaRef | null {
+  const s = content?.trim();
+  if (!s || s[0] !== "{") return null;
+  try {
+    const o = JSON.parse(s) as Partial<MediaRef>;
+    if (typeof o?.type === "string" && typeof o?.uri === "string" && o.uri.startsWith("/api/media/")) {
+      return o as MediaRef;
+    }
+  } catch {
+    // не JSON — обычный текстовый артефакт
+  }
+  return null;
+}
+
+/** Плеер медиа-артефакта: audio/image/video через /api/media (LocalMediaStorage). */
+function MediaArtifact({ kind, media }: { kind: string; media: MediaRef }) {
+  const provider = typeof media.metadata?.provider === "string" ? media.metadata.provider : null;
+  return (
+    <div className="rounded border bg-secondary/30 p-1.5 text-xs">
+      <div className="mb-1 flex items-center gap-2">
+        <span className="font-medium">{kind}</span>
+        {provider && (
+          <span className="rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground">{provider}</span>
+        )}
+      </div>
+      {media.type === "audio" && <audio controls src={media.uri} className="w-full" />}
+      {media.type === "image" && <img src={media.uri} alt={kind} className="max-h-40 rounded" />}
+      {media.type === "video" && <video controls src={media.uri} className="max-h-48 w-full rounded" />}
+      {!["audio", "image", "video"].includes(media.type) && (
+        <a href={media.uri} className="text-muted-foreground underline">
+          {media.uri}
+        </a>
+      )}
+    </div>
+  );
+}
+
 /** OMEMO Board (клик по доске на стене): Tasks / Missions + артефакты + активность. */
 export function BoardModal({ onClose }: { onClose: () => void }) {
   const { events, run } = useOffice();
@@ -45,12 +85,17 @@ export function BoardModal({ onClose }: { onClose: () => void }) {
                     </div>
                   )}
                   <div className="space-y-1">
-                    {r.artifacts.map((a, j) => (
-                      <div key={j} className="rounded border bg-secondary/30 p-1.5 text-xs">
-                        <span className="font-medium">{a.kind}</span>
-                        <span className="text-muted-foreground"> — {a.content}</span>
-                      </div>
-                    ))}
+                    {r.artifacts.map((a, j) => {
+                      const media = parseMediaRef(a.content);
+                      return media ? (
+                        <MediaArtifact key={j} kind={a.kind ?? "media"} media={media} />
+                      ) : (
+                        <div key={j} className="rounded border bg-secondary/30 p-1.5 text-xs">
+                          <span className="font-medium">{a.kind}</span>
+                          <span className="text-muted-foreground"> — {a.content}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
