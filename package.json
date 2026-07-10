@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test --experimental-strip-types src/lib/mission.test.ts src/lib/memory.test.ts src/lib/projects.test.ts src/lib/brand.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/mission.test.ts src/lib/memory.test.ts src/lib/projects.test.ts src/lib/brand.test.ts src/lib/employees.test.ts"
   },
   "dependencies": {
     "class-variance-authority": "0.7.0",

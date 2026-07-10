@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal } from "./Modal";
 import { MissionCard, MissionDetail } from "./MissionViews";
 import { BrandMemoryPanel } from "./BrandMemoryPanel";
+import { EmployeeTeamPanel } from "./EmployeeTeamPanel";
 import type { MissionListItem } from "@/lib/memory";
 import { relativeTime } from "@/lib/memory";
 import { buildProjects, filterByProject, type Project } from "@/lib/projects";
@@ -19,7 +20,7 @@ export function ProjectsModal({ onClose }: { onClose: () => void }) {
   const [missions, setMissions] = useState<MissionListItem[]>([]);
   const [openProject, setOpenProject] = useState<string | null>(null);
   const [openMission, setOpenMission] = useState<string | null>(null);
-  const [tab, setTab] = useState<"missions" | "brand">("missions");
+  const [tab, setTab] = useState<"missions" | "brand" | "team">("missions");
 
   useEffect(() => {
     Promise.all([
@@ -58,7 +59,7 @@ export function ProjectsModal({ onClose }: { onClose: () => void }) {
 
   // Открытый проект: вкладки «Миссии» / «Brand Memory»
   if (openProject) {
-    const tabBtn = (id: "missions" | "brand", text: string) => (
+    const tabBtn = (id: "missions" | "brand" | "team", text: string) => (
       <button
         onClick={() => setTab(id)}
         className={
@@ -80,10 +81,13 @@ export function ProjectsModal({ onClose }: { onClose: () => void }) {
         <div className="mb-3 flex gap-1 rounded-md border p-1">
           {tabBtn("missions", "Миссии")}
           {tabBtn("brand", "Brand Memory")}
+          {tabBtn("team", "Команда")}
         </div>
 
         {tab === "brand" ? (
           <BrandMemoryPanel projectId={openProject} />
+        ) : tab === "team" ? (
+          <EmployeeTeamPanel projectId={openProject} />
         ) : (
           <div className="space-y-2">
             {projectMissions.length === 0 && (
