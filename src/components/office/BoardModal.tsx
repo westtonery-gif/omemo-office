@@ -4,9 +4,10 @@ import { Modal } from "./Modal";
 import { MissionBoard } from "./MissionBoard";
 import { ActivityFeed } from "@/components/activity-feed";
 import { useOffice } from "./office-context";
+import { useOfficeUI } from "./office-ui-context";
 import { collectResults } from "@/lib/activity";
 import { orderChips } from "@/lib/mission";
-import { CheckCircle2, ClipboardList } from "lucide-react";
+import { CheckCircle2, ClipboardList, History } from "lucide-react";
 
 type ResultMeta = {
   factory?: string;
@@ -58,6 +59,7 @@ function MediaArtifact({ kind, media }: { kind: string; media: MediaRef }) {
 /** OMEMO Board (клик по доске на стене): Tasks / Missions + артефакты + активность. */
 export function BoardModal({ onClose }: { onClose: () => void }) {
   const { events, run, order } = useOffice();
+  const { open } = useOfficeUI();
   const results = run ? collectResults(run) : [];
 
   return (
@@ -65,6 +67,13 @@ export function BoardModal({ onClose }: { onClose: () => void }) {
       <div className="flex justify-center">
         <MissionBoard />
       </div>
+
+      <button
+        onClick={() => open({ kind: "history" })}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition hover:bg-secondary/40"
+      >
+        <History className="h-4 w-4" /> История компании
+      </button>
 
       {order && (
         <div className="mt-4">

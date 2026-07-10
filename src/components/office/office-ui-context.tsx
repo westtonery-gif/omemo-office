@@ -9,6 +9,7 @@ export type OfficeModal =
   | { kind: "room"; deptId: string } // клик по Room Director → RoomDirectorChatModal
   | { kind: "agent"; employeeId: string } // клик по AI Worker → AgentProfileModal
   | { kind: "board" } // клик по доске на стене → BoardModal (Tasks / Missions)
+  | { kind: "history" } // OMEMO Board → «История компании» (память миссий)
   | { kind: "team" }; // меню → TeamModal (все агенты)
 
 interface UICtx {
