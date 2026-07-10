@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { MissionRun } from "@/lib/types";
+import { toCoreGoal } from "@/lib/mission";
 
 /**
  * Start Mission — РЕАЛЬНЫЙ прогон ядра.
@@ -61,15 +62,13 @@ function runCore(goalJson: string): Promise<string> {
 }
 
 export async function POST(req: Request) {
+  // Единая сериализация заказа человека → цель ядра ({brief, product}).
+  // Принимает и структурированный payload {factory, goal, constraints}, и legacy {goal}.
   let goal: { brief: string; product: string } | undefined;
   try {
-    const body = await req.json();
-    if (body && typeof body.goal === "string" && body.goal.trim()) {
-      const g = body.goal.trim();
-      goal = { brief: g, product: g };
-    }
+    goal = toCoreGoal(await req.json());
   } catch {
-    // тела нет — используем дефолтную цель в ядре
+    // тела нет/битое — используем дефолтную цель в ядре
   }
 
   try {

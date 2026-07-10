@@ -5,7 +5,8 @@ import { MissionBoard } from "./MissionBoard";
 import { ActivityFeed } from "@/components/activity-feed";
 import { useOffice } from "./office-context";
 import { collectResults } from "@/lib/activity";
-import { CheckCircle2 } from "lucide-react";
+import { orderChips } from "@/lib/mission";
+import { CheckCircle2, ClipboardList } from "lucide-react";
 
 type ResultMeta = {
   factory?: string;
@@ -56,7 +57,7 @@ function MediaArtifact({ kind, media }: { kind: string; media: MediaRef }) {
 
 /** OMEMO Board (клик по доске на стене): Tasks / Missions + артефакты + активность. */
 export function BoardModal({ onClose }: { onClose: () => void }) {
-  const { events, run } = useOffice();
+  const { events, run, order } = useOffice();
   const results = run ? collectResults(run) : [];
 
   return (
@@ -65,9 +66,31 @@ export function BoardModal({ onClose }: { onClose: () => void }) {
         <MissionBoard />
       </div>
 
+      {order && (
+        <div className="mt-4">
+          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Заказ</div>
+          <div className="rounded-md border bg-secondary/30 p-3 text-sm">
+            <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+              <ClipboardList className="h-3.5 w-3.5 text-sky-600" />
+              <span className="font-medium">{order.goal}</span>
+              <code className="ml-auto text-muted-foreground">{order.factory}</code>
+            </div>
+            {orderChips(order).length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {orderChips(order).map((c, i) => (
+                  <span key={i} className="rounded-full border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                    {c}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {results.length > 0 && (
         <div className="mt-4">
-          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Артефакты</div>
+          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Производство</div>
           <div className="space-y-2">
             {results.map((r, i) => {
               const md = (r.metadata ?? {}) as ResultMeta;

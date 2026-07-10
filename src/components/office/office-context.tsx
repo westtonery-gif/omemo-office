@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 import { DEPARTMENTS } from "@/lib/company";
 import { buildActivity, type ActivityEvent } from "@/lib/activity";
 import type { MissionRun } from "@/lib/types";
+import type { MissionInput } from "@/lib/mission";
 import type { PixelStatus } from "./pixel-status";
 import type { DirectorState } from "./DirectorDesk";
 
@@ -33,7 +34,8 @@ interface OfficeCtx {
   activeDept: string | null;
   events: ActivityEvent[];
   run: MissionRun | null;
-  startMission: (goal?: string) => void;
+  order: MissionInput | null; // исходный заказ человека (для OMEMO Board «Заказ:»)
+  startMission: (input?: string | MissionInput) => void;
 }
 
 const Ctx = createContext<OfficeCtx | null>(null);
@@ -53,6 +55,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   const [activeDept, setActiveDept] = useState<string | null>(null);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [run, setRun] = useState<MissionRun | null>(null);
+  const [order, setOrder] = useState<MissionInput | null>(null);
   const busy = useRef(false);
 
   const setDept = (deptId: string, status: PixelStatus) =>
@@ -62,11 +65,27 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
 
-  const startMission = useCallback(async (goal?: string) => {
+  const startMission = useCallback(async (input?: string | MissionInput) => {
     if (busy.current) return;
     busy.current = true;
+
+    // Нормализуем вход: строка/пусто — прежнее поведение; объект — структурированный заказ.
+    let body: unknown;
+    let ord: MissionInput | null;
+    if (typeof input === "string") {
+      body = { goal: input };
+      ord = { factory: "video", goal: input };
+    } else if (input && typeof input === "object") {
+      body = input;
+      ord = input;
+    } else {
+      body = {};
+      ord = null;
+    }
+
     setRunning(true);
     setRun(null);
+    setOrder(ord);
     setEvents([]);
     setActiveDept(null);
     setTeam(mapAll("available"));
@@ -75,11 +94,11 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
     setCeo("thinking");
     await sleep(900);
 
-    // Реальный прогон ядра (озонолог и т.п.); тело — цель от человека, если есть.
+    // Реальный прогон ядра; тело — заказ человека (payload или строка-цель), если есть.
     const res = await fetch("/api/mission", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(goal ? { goal } : {}),
+      body: JSON.stringify(body),
     });
     const mission: MissionRun = await res.json();
     setRun(mission);
@@ -127,7 +146,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ running, ceoState, team, activeDept, events, run, startMission }}>
+    <Ctx.Provider value={{ running, ceoState, team, activeDept, events, run, order, startMission }}>
       {children}
     </Ctx.Provider>
   );

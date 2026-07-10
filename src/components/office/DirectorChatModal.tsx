@@ -10,10 +10,16 @@ import { Send } from "lucide-react";
 type Msg = { from: "user" | "director"; text: string };
 
 /**
- * Чат с CEO (GlobalDirector). Главный способ создать Mission:
- *   User → GlobalDirector → MissionRun.
- * Отправка запускает существующую mission-механику (startMission), после чего
- * CEO проходит thinking → planning → delegating (см. office-context).
+ * Reserved for future CEO Chat Mode.
+ *
+ * CEO задуман с двумя режимами: Task Mode (постановка задач компании, сейчас активен
+ * через CeoTaskModal) и Chat Mode (разговор с директором / анализ состояния компании).
+ * Этот компонент — зарезервированный UI под Chat Mode: НЕ подключён к клику по CEO,
+ * оставлен намеренно. Не удалять.
+ *
+ * Чат с CEO (GlobalDirector): User → GlobalDirector → MissionRun. Отправка запускает
+ * существующую mission-механику (startMission), CEO проходит thinking → planning →
+ * delegating (см. office-context).
  */
 export function DirectorChatModal({ onClose }: { onClose: () => void }) {
   const { startMission, running, ceoState } = useOffice();
