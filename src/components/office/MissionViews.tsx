@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { factoryEmoji, relativeTime, videoUri, type MissionListItem, type MissionMemory } from "@/lib/memory";
-import { CheckCircle2, Clock, Loader2, Users } from "lucide-react";
+import { groupMessages, type Conversation } from "@/lib/conversations";
+import { CheckCircle2, Clock, Loader2, MessagesSquare, Users } from "lucide-react";
 
 /** Карточка миссии в списке истории (переиспользуется History/Projects). */
 export function MissionCard({ item, onOpen }: { item: MissionListItem; onOpen: (id: string) => void }) {
@@ -36,14 +37,20 @@ export function MissionCard({ item, onOpen }: { item: MissionListItem; onOpen: (
 /** Детали одной миссии из памяти: заказ, участники, QA, артефакты, video-плеер. */
 export function MissionDetail({ id }: { id: string }) {
   const [detail, setDetail] = useState<MissionMemory | null>(null);
+  const [conversation, setConversation] = useState<Conversation | null>(null);
 
   useEffect(() => {
     let ok = true;
     setDetail(null);
+    setConversation(null);
     fetch(`/api/memory/missions/${id}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => ok && setDetail(d))
       .catch(() => ok && setDetail(null));
+    fetch(`/api/memory/missions/${id}/conversation`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => ok && setConversation(c))
+      .catch(() => ok && setConversation(null));
     return () => {
       ok = false;
     };
@@ -96,6 +103,28 @@ export function MissionDetail({ id }: { id: string }) {
         <div>
           <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Видео</div>
           <video controls src={videoUri(detail)!} className="max-h-56 w-full rounded" />
+        </div>
+      )}
+
+      {conversation && conversation.messages.length > 0 && (
+        <div>
+          <div className="mb-1 flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <MessagesSquare className="h-3.5 w-3.5" /> Обсуждение команды
+          </div>
+          <div className="space-y-1.5">
+            {groupMessages(conversation.messages).map((g, i) => (
+              <div key={i} className="rounded-md border bg-secondary/30 p-2">
+                <div className="mb-0.5 text-xs font-medium">
+                  {g.icon} {g.name}
+                </div>
+                {g.messages.map((m, j) => (
+                  <div key={j} className="text-xs text-muted-foreground">
+                    {m.message}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
