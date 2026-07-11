@@ -7,7 +7,7 @@ import { useOffice } from "./office-context";
 import { useOfficeUI } from "./office-ui-context";
 import { collectResults } from "@/lib/activity";
 import { orderChips } from "@/lib/mission";
-import { CheckCircle2, ClipboardList, FolderClosed, History } from "lucide-react";
+import { CheckCircle2, ClipboardList, FolderClosed, History, MessagesSquare } from "lucide-react";
 
 type ResultMeta = {
   factory?: string;
@@ -80,6 +80,12 @@ export function BoardModal({ onClose }: { onClose: () => void }) {
           className="flex items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition hover:bg-secondary/40"
         >
           <History className="h-4 w-4" /> История компании
+        </button>
+        <button
+          onClick={() => open({ kind: "comms" })}
+          className="col-span-2 flex items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition hover:bg-secondary/40"
+        >
+          <MessagesSquare className="h-4 w-4" /> Коммуникация сотрудников
         </button>
       </div>
 

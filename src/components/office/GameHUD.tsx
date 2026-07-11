@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useOffice } from "./office-context";
 import { useOfficeUI } from "./office-ui-context";
 import { useWorld, type RoomId } from "./world-context";
-import { Menu, X, MessageSquare, ClipboardList, Users, Rocket } from "lucide-react";
+import { Menu, X, MessageSquare, MessagesSquare, ClipboardList, Users, Rocket } from "lucide-react";
 
 const ROOMS: { id: RoomId; label: string }[] = [
   { id: "lobby", label: "🏢 Лобби" },
@@ -59,6 +59,9 @@ export function GameHUD() {
               </button>
               <button className={item} onClick={() => { setOpen(false); openModal({ kind: "board" }); }}>
                 <ClipboardList className="h-4 w-4 text-amber-600" /> OMEMO Board
+              </button>
+              <button className={item} onClick={() => { setOpen(false); openModal({ kind: "comms" }); }}>
+                <MessagesSquare className="h-4 w-4 text-violet-600" /> Коммуникация сотрудников
               </button>
               <button className={item} onClick={() => { setOpen(false); openModal({ kind: "team" }); }}>
                 <Users className="h-4 w-4 text-sky-600" /> Команда

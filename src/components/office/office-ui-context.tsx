@@ -11,6 +11,7 @@ export type OfficeModal =
   | { kind: "board" } // клик по доске на стене → BoardModal (Tasks / Missions)
   | { kind: "history" } // OMEMO Board → «История компании» (память миссий)
   | { kind: "projects" } // OMEMO Board → «Проекты» (папки компании)
+  | { kind: "comms" } // «Коммуникация сотрудников» (журнал производственного диалога)
   | { kind: "team" }; // меню → TeamModal (все агенты)
 
 interface UICtx {
